@@ -28,7 +28,8 @@ window.makeSB=function(cfg){
       else{var sn=await fs.getDocs(cs.length?fs.query.apply(null,[col].concat(cs)):col);rows=sn.docs.map(function(x){var o=x.data();if(o.id==null)o.id=x.id;return o})}
       if(this.ord){var k=this.ord[0],asc=this.ord[1];rows.sort(function(a,b){var x=a[k],y=b[k];if(x==null)x='';if(y==null)y='';return x===y?0:(x>y?1:-1)*(asc?1:-1)})}
       return{data:this.single?(rows[0]||null):rows,error:null};
-    }catch(e){return{data:null,error:{message:e.code||e.message||String(e)}}}
+    }catch(e){var em='';try{var cu=(await init()).auth.currentUser;em=cu?cu.email:'লগইন নেই'}catch(x){}
+      return{data:null,error:{message:(e.code||e.message||String(e))+(e.code==='permission-denied'?' — ইমেইল: '+em+' (Firestore Rules পাবলিশ হয়েছে কিনা আর ইমেইল মিলছে কিনা দেখো)':'')}}}
   };
   return{
     from:function(t){return new Q(t)},
