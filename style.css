@@ -114,3 +114,11 @@ textarea.f{height:96px;resize:none}
 .cs p{margin:0 0 12px;white-space:pre-line}
 .dock{max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}.dock::-webkit-scrollbar{display:none}.dk{flex:none}
 .tabs{flex-wrap:wrap}
+
+.now{display:block}
+.nowh{display:flex;align-items:center;gap:14px}.nowi{flex:1;min-width:0}
+.yt{margin-top:14px;border-radius:14px;overflow:hidden;aspect-ratio:16/9;background:#000}
+.yt iframe{width:100%;height:100%;display:block;border:0}
+.hint{display:block;margin-top:10px;color:var(--mut);font-size:12.5px}
+
+.svf{flex-wrap:wrap}.svbt{display:flex;gap:8px;flex-wrap:wrap}

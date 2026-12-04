@@ -25,25 +25,26 @@
       <a class="bt s sm" href="index.html" style="text-decoration:none">সাইট দেখো</a>
       <button class="bt s sm" id="out">লগআউট</button>
     </div>
-    <div class="tabs"><button class="bt" data-tab="set">সেটিংস</button><button class="bt s" data-tab="post">ব্লগ</button><button class="bt s" data-tab="like">ভালোলাগা</button><button class="bt s" data-tab="edu">শিক্ষা</button><button class="bt s" data-tab="svc">সার্ভিস</button><button class="bt s" data-tab="sec">নতুন সেকশন</button></div>
+    <div class="tabs"><button class="bt" data-tab="set">সেটিংস</button><button class="bt s" data-tab="post">ব্লগ</button><button class="bt s" data-tab="like">ভালোলাগা</button><button class="bt s" data-tab="edu">শিক্ষা</button><button class="bt s" data-tab="svc">সার্ভিস</button><button class="bt s" data-tab="sec">নতুন সেকশন</button><button class="bt s" data-tab="music">গান</button></div>
     <section id="t-set"></section>
     <section id="t-post" hidden></section>
     <section id="t-like" hidden></section>
     <section id="t-edu" hidden></section>
     <section id="t-svc" hidden></section>
     <section id="t-sec" hidden></section>
+    <section id="t-music" hidden></section>
   </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="fb.js"></script>
 <script src="keys.js"></script>
 <script src="config.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)};
-var sb=supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+var sb=makeSB(FIREBASE_CONFIG);
 var S=Object.assign({},DEF),editing=null;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},3200)}
-async function up(f){var n=Date.now()+'-'+f.name.replace(/[^\w.\-]/g,'_');var r=await sb.storage.from('media').upload(n,f);if(r.error)throw r.error;return sb.storage.from('media').getPublicUrl(n).data.publicUrl}
+async function up(f){return await new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);var d=c.toDataURL('image/jpeg',.78);if(d.length>800000)d=c.toDataURL('image/jpeg',.5);res(d)};im.onerror=function(){rej(new Error('ছবি পড়া যায়নি'))};im.src=u})}
 async function run(fn){try{await fn()}catch(e){toast('সমস্যা: '+(e.message||e))}}
 
 var FIELDS=[['hero_name_bn','নাম (বাংলা)'],['hero_name_en','Name (English)'],['words_bn','ঘুরে আসা শব্দ, কমা দিয়ে (বাংলা)'],['words_en','Rotating words, comma separated (English)'],
@@ -108,7 +109,7 @@ function crud(tab,table,title,F,lbl){
     F.forEach(function(f){var k=f[0],v=e[k];h+='<label class="lb">'+f[1]+'</label>';
       if(f[2]==='area')h+='<textarea class="f" id="'+px+k+'" style="height:100px">'+esc(v)+'</textarea>';
       else if(f[2]==='file')h+=(v?'<img src="'+esc(v)+'" alt="" style="height:48px;border-radius:8px;display:block">':'')+'<input class="f" id="'+px+k+'" type="file" accept="image/*">';
-      else if(f[2]==='chk')h+='<label class="chk"><input type="checkbox" id="'+px+k+'"'+((e.id?v:true)?' checked':'')+'>সাইটে দেখাও</label>';
+      else if(f[2]==='chk')h+='<label class="chk"><input type="checkbox" id="'+px+k+'"'+((e.id?v!==false:true)?' checked':'')+'>'+(f[3]||'সাইটে দেখাও')+'</label>';
       else if(f[2]==='sel')h+='<select class="f" id="'+px+k+'">'+f[3].map(function(o){return'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
       else h+='<input class="f" id="'+px+k+'"'+(f[2]==='num'?' type="number"':'')+' value="'+esc(v)+'">'});
     h+='<div class="err" id="'+px+'err"></div><button class="bt" id="'+px+'save">সেভ করো</button> '+(e.id?'<button class="bt s" id="'+px+'cancel">বাতিল</button>':'')+'</div><h3>সব তালিকা</h3>';
@@ -134,9 +135,10 @@ function crud(tab,table,title,F,lbl){
   return show;
 }
 var showEdu=crud('edu','education','শিক্ষা যোগ করো',[['title_bn','শিরোনাম (বাংলা)'],['title_en','Title (English)'],['sub_bn','বিবরণ (বাংলা)'],['sub_en','Detail (English)'],['status','অবস্থা','sel',[['ongoing','চলমান'],['done','সম্পন্ন']]],['sort','ক্রম (ছোট সংখ্যা আগে)','num']],function(x){return x.title_bn||x.title_en});
-var showSvc=crud('svc','services','সার্ভিস যোগ করো',[['title_bn','সার্ভিসের নাম (বাংলা)'],['title_en','Name (English)'],['desc_bn','বিবরণ (বাংলা)','area'],['desc_en','Description (English)','area'],['price','দাম (যেমন ৫০০ ৳)'],['image_url','ছবি (ঐচ্ছিক)','file'],['published','দেখানো','chk'],['sort','ক্রম (ছোট সংখ্যা আগে)','num']],function(x){return (x.title_bn||x.title_en)+(x.price?' · '+x.price:'')});
+var showSvc=crud('svc','services','সার্ভিস যোগ করো',[['title_bn','নাম: সার্ভিস/ওয়েবসাইটের নাম (বাংলা)'],['title_en','Name (English)'],['desc_bn','মূল কাজ/বিবরণ (বাংলা)','area'],['desc_en','Description (English)','area'],['price','দাম (ঐচ্ছিক, যেমন ৫০০ ৳)'],['link_url','অন্য ওয়েবসাইটের লিংক (ঐচ্ছিক, https:// দিয়ে)'],['show_order','অর্ডার বাটন','chk','অর্ডার বাটন দেখাও'],['image_url','ছবি (ঐচ্ছিক)','file'],['published','দেখানো','chk'],['sort','ক্রম (ছোট সংখ্যা আগে)','num']],function(x){return (x.title_bn||x.title_en)+(x.price?' · '+x.price:'')});
 var showSec=crud('sec','sections','নতুন সেকশন যোগ করো',[['title_bn','সেকশনের নাম (বাংলা)'],['title_en','Section title (English)'],['body_bn','লেখা (বাংলা)','area'],['body_en','Text (English)','area'],['image_url','ছবি (ঐচ্ছিক)','file'],['link_url','বাটনের লিংক (ঐচ্ছিক, https:// দিয়ে)'],['link_label','বাটনের লেখা'],['published','দেখানো','chk'],['sort','ক্রম (ছোট সংখ্যা আগে)','num']],function(x){return x.title_bn||x.title_en});
-var TABS={set:async function(){showSet()},post:showPosts,like:showLikes,edu:showEdu,svc:showSvc,sec:showSec};
+var showMusic=crud('music','songs','গান যোগ করো',[['url','ইউটিউব লিংক (youtu.be/… বা youtube.com/watch?v=…)'],['title','গানের নাম (সাইটে দেখাবে)'],['published','বাজবে','chk'],['sort','ক্রম','num']],function(x){return x.title||x.url});
+var TABS={music:showMusic,set:async function(){showSet()},post:showPosts,like:showLikes,edu:showEdu,svc:showSvc,sec:showSec};
 document.querySelector('.tabs').addEventListener('click',function(ev){var b=ev.target.closest('[data-tab]');if(!b)return;
   document.querySelectorAll('.tabs button').forEach(function(n){n.className='bt'+(n===b?'':' s')});
   Object.keys(TABS).forEach(function(k){$('t-'+k).hidden=k!==b.dataset.tab});
