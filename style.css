@@ -122,3 +122,7 @@ textarea.f{height:96px;resize:none}
 .hint{display:block;margin-top:10px;color:var(--mut);font-size:12.5px}
 
 .svf{flex-wrap:wrap}.svbt{display:flex;gap:8px;flex-wrap:wrap}
+
+/* গানের কার্ডে backdrop-filter থাকলে কিছু অ্যান্ড্রয়েড ব্রাউজারে iframe কালো দেখায় */
+.now.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--card)}
+.yt iframe{background:#000}

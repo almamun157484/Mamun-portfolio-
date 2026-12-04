@@ -109,20 +109,39 @@ var wi=0,ci=0,del=false,tw=$('tw');
 function tick(){var w=W[wi]||'';ci+=del?-1:1;tw.textContent=w.slice(0,ci);var d=del?60:110;if(!del&&ci>=w.length){del=true;d=1400}else if(del&&ci<=0){del=false;wi=(wi+1)%W.length;d=300}setTimeout(tick,d)}
 
 function vid(u){var m=String(u||'').match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/);return m?m[1]:''}
-var yp=null,started=false,errs=0;
+var yf=null,yready=false,started=false,errs=0,lastSt=null;
 function pick(){var L=songs.filter(function(s){return vid(s.url)});if(!L.length)return null;var last='';try{last=localStorage.getItem('lastSong')||''}catch(e){}var P=L.length>1?L.filter(function(s){return vid(s.url)!==last}):L;var s=P[Math.floor(Math.random()*P.length)];try{localStorage.setItem('lastSong',vid(s.url))}catch(e){}return s}
-function nextSong(){var s=pick();if(!s||!yp||!yp.loadVideoById)return;cur=s;$('nowt').textContent=s.title||g(S,'now');yp.loadVideoById(vid(s.url))}
+function embedUrl(id,auto){var o='';try{if(location.origin&&location.origin!=='null')o='&origin='+encodeURIComponent(location.origin)}catch(e){}return 'https://www.youtube.com/embed/'+id+'?enablejsapi=1&playsinline=1&rel=0&modestbranding=1'+(auto?'&autoplay=1':'')+o}
+function yc(f,a){if(yf&&yf.contentWindow){try{yf.contentWindow.postMessage(JSON.stringify({event:'command',func:f,args:a||[]}),'*')}catch(e){}}}
+function nextSong(){var s=pick();if(!s||!yf)return;cur=s;$('nowt').textContent=s.title||g(S,'now');lastSt=null;if(yready)yc('loadVideoById',[vid(s.url)]);else yf.src=embedUrl(vid(s.url),started)}
 function initMusic(){
   var s=pick();if(!s)return;cur=s;$('nowt').textContent=s.title||g(S,'now');
   $('ytw').hidden=false;$('nxt').hidden=false;$('yth').hidden=false;$('yth').textContent=T.tap;
   $('nxt').onclick=function(e){e.stopPropagation();started=true;$('yth').hidden=true;nextSong()};
-  var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);
-  window.onYouTubeIframeAPIReady=function(){yp=new YT.Player('ytp',{width:'100%',height:'100%',videoId:vid(s.url),playerVars:{playsinline:1,rel:0},events:{
-    onReady:function(){if(started)yp.playVideo()},
-    onStateChange:function(e){if(e.data===0)nextSong();if(e.data===1){errs=0;$('yth').hidden=true}},
-    onError:function(){if(++errs<6)nextSong()}}})};
+  /* সরাসরি embed iframe (iframe_api স্ক্রিপ্ট ছাড়া) — স্ক্রিপ্ট ব্লক হলেও প্লেয়ার দেখা যাবে */
+  yf=document.createElement('iframe');
+  yf.title='YouTube';
+  yf.setAttribute('allow','autoplay; encrypted-media; picture-in-picture; fullscreen');
+  yf.setAttribute('allowfullscreen','');
+  yf.setAttribute('referrerpolicy','strict-origin-when-cross-origin');
+  yf.onload=function(){yready=true;try{yf.contentWindow.postMessage(JSON.stringify({event:'listening',id:1,channel:'widget'}),'*')}catch(e){}if(started)yc('playVideo')};
+  yf.src=embedUrl(vid(s.url),false);
+  var box=$('ytp');box.parentNode.replaceChild(yf,box);
+  window.addEventListener('message',function(e){
+    if(!yf||e.source!==yf.contentWindow)return;
+    var d=e.data;try{if(typeof d==='string')d=JSON.parse(d)}catch(x){return}
+    if(!d)return;
+    if(d.event==='onError'){if(++errs<6)nextSong();return}
+    var st=null;
+    if(d.event==='onStateChange'&&typeof d.info==='number')st=d.info;
+    else if(d.event==='infoDelivery'&&d.info&&typeof d.info.playerState==='number')st=d.info.playerState;
+    if(st===null||st===lastSt)return;
+    lastSt=st;
+    if(st===1){errs=0;$('yth').hidden=true}
+    if(st===0)nextSong();
+  });
   var ev=['click','touchend','keydown'];
-  function go(){if(started)return;started=true;ev.forEach(function(n){document.removeEventListener(n,go,true)});$('yth').hidden=true;if(yp&&yp.playVideo)yp.playVideo()}
+  function go(){if(started)return;started=true;ev.forEach(function(n){document.removeEventListener(n,go,true)});$('yth').hidden=true;yc('playVideo')}
   ev.forEach(function(n){document.addEventListener(n,go,true)});
 }
 render();tick();load().catch(function(){}).then(initMusic);
