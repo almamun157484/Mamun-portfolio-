@@ -25,22 +25,14 @@
       <a class="bt s sm" href="index.html" style="text-decoration:none">সাইট দেখো</a>
       <button class="bt s sm" id="out">লগআউট</button>
     </div>
-    <div class="tabs">
-      <button class="bt" data-tab="set">সেটিংস</button>
-      <button class="bt s" data-tab="music">গান</button>
-      <button class="bt s" data-tab="post">ব্লগ</button>
-      <button class="bt s" data-tab="like">ভালোলাগা</button>
-      <button class="bt s" data-tab="edu">শিক্ষা</button>
-      <button class="bt s" data-tab="svc">সার্ভিস</button>
-      <button class="bt s" data-tab="sec">নতুন সেকশন</button>
-    </div>
+    <div class="tabs"><button class="bt" data-tab="set">সেটিংস</button><button class="bt s" data-tab="post">ব্লগ</button><button class="bt s" data-tab="like">ভালোলাগা</button><button class="bt s" data-tab="edu">শিক্ষা</button><button class="bt s" data-tab="svc">সার্ভিস</button><button class="bt s" data-tab="sec">নতুন সেকশন</button><button class="bt s" data-tab="music">গান</button></div>
     <section id="t-set"></section>
-    <section id="t-music" hidden></section>
     <section id="t-post" hidden></section>
     <section id="t-like" hidden></section>
     <section id="t-edu" hidden></section>
     <section id="t-svc" hidden></section>
     <section id="t-sec" hidden></section>
+    <section id="t-music" hidden></section>
   </div>
 </main>
 <script src="fb.js"></script>
@@ -54,10 +46,6 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('on')},3200)}
 async function up(f){return await new Promise(function(res,rej){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var s=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);var d=c.toDataURL('image/jpeg',.78);if(d.length>800000)d=c.toDataURL('image/jpeg',.5);res(d)};im.onerror=function(){rej(new Error('ছবি পড়া যায়নি'))};im.src=u})}
 async function run(fn){try{await fn()}catch(e){toast('সমস্যা: '+(e.message||e))}}
-function isValidYt(u){
-  if(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/.test(String(u||'')))return true;
-  return /^[A-Za-z0-9_-]{11}$/.test(String(u||'').trim());
-}
 
 var FIELDS=[['hero_name_bn','নাম (বাংলা)'],['hero_name_en','Name (English)'],['words_bn','ঘুরে আসা শব্দ, কমা দিয়ে (বাংলা)'],['words_en','Rotating words, comma separated (English)'],
 ['intro_bn','ছোট পরিচয় (বাংলা)',1],['intro_en','Intro (English)',1],['about_bn','আমার সম্পর্কে (বাংলা)',1],['about_en','About me (English)',1],
@@ -76,7 +64,6 @@ function showSet(){
     S=Object.assign({},DEF,o);toast('সেটিংস সেভ হয়েছে');showSet();
   })};
 }
-
 async function showPosts(){
   var r=await sb.from('posts').select('*').order('created_at',{ascending:false});if(r.error)throw r.error;
   var e=editing&&r.data.find(function(p){return p.id===editing})||{};
@@ -95,7 +82,6 @@ async function showPosts(){
   })};
   if(e.id)$('p_cancel').onclick=function(){editing=null;run(showPosts)};
 }
-
 async function showLikes(){
   var r=await sb.from('likes').select('*').order('created_at',{ascending:false});if(r.error)throw r.error;
   var h='<div class="glass pad"><h3 style="margin:0">ভালোলাগা যোগ করো</h3><label class="lb">নাম</label><input class="f" id="l_t"><label class="lb">ধরন</label><select class="f" id="l_k"><option value="photo">ছবি</option><option value="book">বই</option><option value="music">গান</option><option value="link">লিংক</option><option value="moment">মুহূর্ত</option></select><label class="lb">লিংক (ঐচ্ছিক, https:// দিয়ে)</label><input class="f" id="l_u"><label class="lb">ছবি (ঐচ্ছিক)</label><input class="f" id="l_f" type="file" accept="image/*"><div class="err" id="e2"></div><button class="bt" id="l_add">যোগ করো</button></div><h3>সব ভালোলাগা</h3>';
@@ -108,16 +94,13 @@ async function showLikes(){
     var q=await sb.from('likes').insert(o);if(q.error)throw q.error;toast('যোগ হয়েছে');await showLikes();
   })};
 }
-
 $('t-post').addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;run(async function(){
   if(b.dataset.ed){editing=b.dataset.ed;await showPosts();window.scrollTo(0,0)}
   else if(b.dataset.tg){var q=await sb.from('posts').update({published:b.dataset.v!=='1'}).eq('id',b.dataset.tg);if(q.error)throw q.error;await showPosts()}
   else if(b.dataset.dl&&confirm('পোস্টটা ডিলিট করবে?')){var d=await sb.from('posts').delete().eq('id',b.dataset.dl);if(d.error)throw d.error;toast('ডিলিট হয়েছে');await showPosts()}
 })});
 $('t-like').addEventListener('click',function(ev){var b=ev.target.closest('[data-dll]');if(!b||!confirm('সরাবে?'))return;run(async function(){var d=await sb.from('likes').delete().eq('id',b.dataset.dll);if(d.error)throw d.error;await showLikes()})});
-
-function crud(tab,table,title,F,lbl,opts){
-  opts=opts||{};
+function crud(tab,table,title,F,lbl){
   var id=null,box=$('t-'+tab),px=tab+'_';
   async function show(){
     var r=await sb.from(table).select('*').order('sort');if(r.error)throw r.error;
@@ -130,21 +113,11 @@ function crud(tab,table,title,F,lbl,opts){
       else if(f[2]==='sel')h+='<select class="f" id="'+px+k+'">'+f[3].map(function(o){return'<option value="'+o[0]+'"'+(v===o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
       else h+='<input class="f" id="'+px+k+'"'+(f[2]==='num'?' type="number"':'')+' value="'+esc(v)+'">'});
     h+='<div class="err" id="'+px+'err"></div><button class="bt" id="'+px+'save">সেভ করো</button> '+(e.id?'<button class="bt s" id="'+px+'cancel">বাতিল</button>':'')+'</div><h3>সব তালিকা</h3>';
-    r.data.forEach(function(x){
-      var statusBadge=x.published===false?'<span class="st d">'+(opts.offLabel||'লুকানো')+'</span>':'<span class="st">'+(opts.onLabel||'চালু')+'</span>';
-      var toggleBtn=opts.toggle?'<button class="bt s sm" data-tg="'+x.id+'" data-v="'+(x.published===false?0:1)+'">'+(x.published===false?(opts.onBtn||'চালু করো'):(opts.offBtn||'বন্ধ করো'))+'</button>':'';
-      h+='<div class="glass row"><span class="t">'+esc(lbl(x))+'</span>'+(opts.toggle?statusBadge:(x.published===false?'<span class="st d">লুকানো</span>':''))+toggleBtn+'<button class="bt s sm" data-ed="'+x.id+'">এডিট</button><button class="bt s sm" data-dl="'+x.id+'">✕</button></div>';
-    });
+    r.data.forEach(function(x){h+='<div class="glass row"><span class="t">'+esc(lbl(x))+'</span>'+(x.published===false?'<span class="st d">লুকানো</span>':'')+'<button class="bt s sm" data-ed="'+x.id+'">এডিট</button><button class="bt s sm" data-dl="'+x.id+'">✕</button></div>'});
     box.innerHTML=h;
     $(px+'save').onclick=function(){run(async function(){
       var o={};
-      if(opts.validate){
-        var msg=opts.validate(px);
-        if(msg){$(px+'err').textContent=msg;return}
-      }else if(!$(px+F[0][0]).value.trim()&&!$(px+F[1][0]).value.trim()){
-        $(px+'err').textContent='অন্তত একটা শিরোনাম লেখো';return;
-      }
-      $(px+'err').textContent='';
+      if(!$(px+F[0][0]).value.trim()&&!$(px+F[1][0]).value.trim()){$(px+'err').textContent='অন্তত একটা শিরোনাম লেখো';return}
       for(var n=0;n<F.length;n++){var f=F[n],el=$(px+f[0]);
         if(f[2]==='file'){if(el.files[0])o[f[0]]=await up(el.files[0])}
         else if(f[2]==='chk')o[f[0]]=el.checked;
@@ -157,41 +130,14 @@ function crud(tab,table,title,F,lbl,opts){
   }
   box.addEventListener('click',function(ev){var b=ev.target.closest('button');if(!b)return;run(async function(){
     if(b.dataset.ed){id=b.dataset.ed;await show();window.scrollTo(0,0)}
-    else if(b.dataset.tg){var q=await sb.from(table).update({published:b.dataset.v==='0'}).eq('id',b.dataset.tg);if(q.error)throw q.error;toast('স্ট্যাটাস আপডেট হয়েছে');await show()}
     else if(b.dataset.dl&&confirm('মুছে ফেলবে?')){var d=await sb.from(table).delete().eq('id',b.dataset.dl);if(d.error)throw d.error;toast('মুছে গেছে');await show()}
   })});
   return show;
 }
-
 var showEdu=crud('edu','education','শিক্ষা যোগ করো',[['title_bn','শিরোনাম (বাংলা)'],['title_en','Title (English)'],['sub_bn','বিবরণ (বাংলা)'],['sub_en','Detail (English)'],['status','অবস্থা','sel',[['ongoing','চলমান'],['done','সম্পন্ন']]],['sort','ক্রম (ছোট সংখ্যা আগে)','num']],function(x){return x.title_bn||x.title_en});
 var showSvc=crud('svc','services','সার্ভিস যোগ করো',[['title_bn','নাম: সার্ভিস/ওয়েবসাইটের নাম (বাংলা)'],['title_en','Name (English)'],['desc_bn','মূল কাজ/বিবরণ (বাংলা)','area'],['desc_en','Description (English)','area'],['price','দাম (ঐচ্ছিক, যেমন ৫০০ ৳)'],['link_url','অন্য ওয়েবসাইটের লিংক (ঐচ্ছিক, https:// দিয়ে)'],['show_order','অর্ডার বাটন','chk','অর্ডার বাটন দেখাও'],['image_url','ছবি (ঐচ্ছিক)','file'],['published','দেখানো','chk'],['sort','ক্রম (ছোট সংখ্যা আগে)','num']],function(x){return (x.title_bn||x.title_en)+(x.price?' · '+x.price:'')});
 var showSec=crud('sec','sections','নতুন সেকশন যোগ করো',[['title_bn','সেকশনের নাম (বাংলা)'],['title_en','Section title (English)'],['body_bn','লেখা (বাংলা)','area'],['body_en','Text (English)','area'],['image_url','ছবি (ঐচ্ছিক)','file'],['link_url','বাটনের লিংক (ঐচ্ছিক, https:// দিয়ে)'],['link_label','বাটনের লেখা'],['published','দেখানো','chk'],['sort','ক্রম (ছোট সংখ্যা আগে)','num']],function(x){return x.title_bn||x.title_en});
-var showMusic=crud(
-  'music',
-  'songs',
-  'গান যোগ করো',
-  [
-    ['url','ইউটিউব লিংক (youtu.be/… বা youtube.com/watch?v=…)'],
-    ['title','গানের নাম (সাইটে দেখাবে)'],
-    ['published','বাজবে','chk','ওয়েবসাইটে চালু রাখো'],
-    ['sort','ক্রম (ছোট সংখ্যা আগে)','num']
-  ],
-  function(x){return (x.title||x.url)+' (ক্রম: '+(x.sort||0)+')'},
-  {
-    toggle:true,
-    onLabel:'বাজবে',
-    offLabel:'বন্ধ',
-    onBtn:'চালু করো',
-    offBtn:'বন্ধ করো',
-    validate:function(px){
-      var u=$(px+'url').value.trim();
-      if(!u)return 'ইউটিউব লিংক দাও';
-      if(!isValidYt(u))return 'সঠিক YouTube লিংক বা ১১ ডিজিটের Video ID দাও';
-      return '';
-    }
-  }
-);
-
+var showMusic=crud('music','songs','গান যোগ করো',[['url','ইউটিউব লিংক (youtu.be/… বা youtube.com/watch?v=…)'],['title','গানের নাম (সাইটে দেখাবে)'],['published','বাজবে','chk'],['sort','ক্রম','num']],function(x){return x.title||x.url});
 var TABS={music:showMusic,set:async function(){showSet()},post:showPosts,like:showLikes,edu:showEdu,svc:showSvc,sec:showSec};
 document.querySelector('.tabs').addEventListener('click',function(ev){var b=ev.target.closest('[data-tab]');if(!b)return;
   document.querySelectorAll('.tabs button').forEach(function(n){n.className='bt'+(n===b?'':' s')});
